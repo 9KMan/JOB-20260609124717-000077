@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - DATABASE_URL=postgresql+psycopg2://clinic:clinic@db:5432/clinic_genius
+      - JWT_SECRET=dev-secret-change-me
+      - LOG_LEVEL=DEBUG
+      # Voice providers — leave blank in dev, calls degrade gracefully
+      - VAPI_API_KEY=
+      - VAPI_WEBHOOK_SECRET=
+      - ELEVENLABS_API_KEY=
+      - DEEPGRAM_API_KEY=
+      - PLAYHT_API_KEY=
+      - PLAYHT_USER_ID=
+      - OPENAI_API_KEY=
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: clinic
+      POSTGRES_DB: clinic_genius
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic_genius"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
